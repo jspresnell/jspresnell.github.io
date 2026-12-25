@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SKYWARD POKÉ-TOWN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<style>
+  :root {
+    --ink: #13314d;
+    --panel: rgba(255, 255, 255, 0.88);
+    --accent: #2e9d48;
+    --fire: #ef4444;
+    --water: #0ea5e9;
+    --grass: #22c55e;
+    --gold: #f5a623;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #7ec8ff;
+    color: var(--ink);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+    user-select: none;
+  }
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+  .glass {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 24px rgba(18, 65, 110, 0.16);
+    border-radius: 16px;
+  }
+  #top-hud {
+    position: fixed;
+    left: 14px;
+    top: calc(12px + var(--safe-top));
+    z-index: 5;
+    padding: 10px 14px;
+    min-width: 224px;
+    pointer-events: none;
+  }
+  #form-label {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .type-pill {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .hp-row {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .hp-bar {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(19, 49, 77, 0.14);
+    overflow: hidden;
+  }
+  .hp-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22c55e, #4ade80);
+    transition: width 0.15s ease, background 0.2s ease;
+  }
+  #hearts-row {
+    margin-top: 6px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: #e11d48;
+  }
+  #sub-stats {
+    margin-top: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2e5679;
+  }
+  #roster-hud {
+    position: fixed;
+    left: 14px;
+    bottom: calc(14px + var(--safe-bottom));
+    z-index: 6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .roster-btn {
+    padding: 9px 13px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(18, 65, 110, 0.15);
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .roster-btn:hover { transform: translateY(-2px); background: #fff; }
+  .roster-btn.active {
+    background: #13314d;
+    color: #fff;
+    border-color: #ffd53d;
+  }
+  #moves-hud {
+    position: fixed;
+    right: 14px;
+    bottom: calc(14px + var(--safe-bottom));
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .moves-row { display: flex; gap: 8px; }
+  .action-btn {
+    padding: 9px 12px;
+    border-radius: 13px;
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(18, 65, 110, 0.15);
+  }
+  .action-btn.throw { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+  .action-btn.recall { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
+  .action-btn.move { background: rgba(255, 255, 255, 0.92); }
+  .action-btn.cd { opacity: 0.55; }
+  #controls-top {
+    position: fixed;
+    right: 14px;
+    top: calc(12px + var(--safe-top));
+    display: flex;
+    gap: 8px;
+    z-index: 6;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(18, 65, 110, 0.16);
+  }
+  #compass-wrap {
+    position: fixed;
+    right: 14px;
+    top: calc(64px + var(--safe-top));
+    z-index: 5;
+    padding: 8px;
+    pointer-events: none;
+  }
+  #minimap {
+    width: 124px;
+    height: 124px;
+    border-radius: 12px;
+    display: block;
+    background: rgba(226, 248, 224, 0.85);
+    border: 1px solid rgba(19, 49, 77, 0.2);
+  }
+  #compass-label {
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+    color: #19446b;
+  }
+  #enemy-hud {
+    position: fixed;
+    left: 50%;
+    top: calc(14px + var(--safe-top));
+    transform: translateX(-50%);
+    z-index: 5;
+    padding: 10px 16px;
+    min-width: 240px;
+    text-align: center;
+    pointer-events: none;
+  }
+  #enemy-hud.hide { display: none; }
+  #speech-box {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + var(--safe-bottom));
+    transform: translateX(-50%);
+    z-index: 7;
+    max-width: 520px;
+    width: calc(100% - 32px);
+    padding: 14px 18px;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #speech-box.hide { display: none; }
+  #speech-speaker { font-size: 12px; font-weight: 900; color: #1d6b34; text-transform: uppercase; }
+  #speech-text { margin-top: 4px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  #toast {
+    position: fixed;
+    top: 20%;
+    left: 16px;
+    right: 16px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 900;
+    color: #0e2f4c;
+    text-shadow: 0 2px 12px rgba(255, 255, 255, 0.96);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 8;
+    transition: opacity 0.25s ease;
+  }
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: #fff5d6;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 7;
+    transition: opacity 0.45s ease;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(126, 200, 255, 0.42);
+    backdrop-filter: blur(5px);
+    z-index: 12;
+  }
+  .card {
+    max-width: 470px;
+    width: 100%;
+    text-align: center;
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    border-radius: 24px;
+    padding: 30px 26px;
+    box-shadow: 0 22px 54px rgba(18, 65, 110, 0.26);
+  }
+  h1 { margin: 0 0 8px; font-size: 30px; color: #1b7838; letter-spacing: 0.03em; }
+  p { margin: 8px 0; font-size: 15px; line-height: 1.5; color: #204666; }
+  .hint {
+    margin-top: 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.7;
+    color: #3a6182;
+  }
+  .btn-primary {
+    margin-top: 18px;
+    padding: 12px 34px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(135deg, #39b857, #22843a);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(34, 132, 58, 0.35);
+  }
+  #touch { display: none; z-index: 6; }
+  #stick {
+    position: fixed;
+    left: 24px;
+    bottom: calc(82px + var(--safe-bottom));
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.48);
+    border: 2px solid rgba(255, 255, 255, 0.9);
+  }
+  #knob {
+    position: absolute;
+    left: 36px;
+    top: 36px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(46, 157, 72, 0.88);
+  }
+  #jump-touch {
+    position: fixed;
+    right: 24px;
+    bottom: calc(154px + var(--safe-bottom));
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(245, 166, 35, 0.92);
+    color: #fff;
+    border: 2px solid #fff;
+    font-weight: 900;
+    font-size: 13px;
+  }
+  .hide { display: none !important; }
+  @media (max-width: 760px) {
+    #compass-wrap { transform: scale(0.84); transform-origin: top right; }
+    #roster-hud { bottom: calc(204px + var(--safe-bottom)); }
+  }
+</style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="top-hud" class="glass">
+    <div id="form-label">
+      <span id="form-name">Adventurer</span>
+      <span id="form-type" class="type-pill" style="background:#2f8de0;">HUMAN</span>
+    </div>
+    <div class="hp-row">
+      <span>HP</span>
+      <div class="hp-bar"><div id="hp-fill" class="hp-fill"></div></div>
+      <span id="hp-text">100/100</span>
+    </div>
+    <div id="hearts-row">♥♥♥♥♥</div>
+    <div id="sub-stats">Captured: 0 · Wins: 0 · Zone: Town Square</div>
+  </div>
+
+  <div id="enemy-hud" class="glass hide">
+    <div style="font-weight:900;font-size:14px;">
+      <span id="enemy-name">Wild Emberlyn</span>
+      <span id="enemy-type" class="type-pill" style="background:#ef4444;margin-left:6px;">FIRE</span>
+    </div>
+    <div class="hp-row">
+      <span>HP</span>
+      <div class="hp-bar"><div id="enemy-hp-fill" class="hp-fill" style="background:linear-gradient(90deg,#ef4444,#f97316);"></div></div>
+      <span id="enemy-hp-text">80/80</span>
+    </div>
+  </div>
+
+  <div id="compass-wrap" class="glass">
+    <canvas id="minimap" width="124" height="124"></canvas>
+    <div id="compass-label">SKYWARD TOWN</div>
+  </div>
+
+  <div id="controls-top">
+    <button class="icon-btn" id="btnMute" title="Mute (M)">🔊</button>
+    <button class="icon-btn" id="btnRestart" title="Restart (R)">↻</button>
+    <button class="icon-btn" id="btnPause" title="Pause (Esc)">⏸</button>
+  </div>
+
+  <div id="roster-hud">
+    <button class="roster-btn active" data-slot="0" type="button">[0] Human</button>
+    <button class="roster-btn" data-slot="1" type="button">[1] Emberlyn</button>
+    <button class="roster-btn" data-slot="2" type="button">[2] Dewfin</button>
+    <button class="roster-btn" data-slot="3" type="button">[3] Mosskit</button>
+  </div>
+
+  <div id="moves-hud">
+    <div class="moves-row">
+      <button class="action-btn move" id="btnMove1" type="button">[Z] Move 1</button>
+      <button class="action-btn move" id="btnMove2" type="button">[X] Move 2</button>
+      <button class="action-btn move" id="btnDash" type="button">[Shift] Dash</button>
+    </div>
+    <div class="moves-row">
+      <button class="action-btn throw" id="btnThrow" type="button">[E / Click] Throw Ball</button>
+      <button class="action-btn recall" id="btnRecall" type="button">[Q / Tab] Recall</button>
+    </div>
+  </div>
+
+  <div id="speech-box" class="glass hide">
+    <div id="speech-speaker">Professor Elmira</div>
+    <div id="speech-text">Welcome to Skyward Town!</div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="toast"></div>
+
+  <div id="touch">
+    <div id="stick"><div id="knob"></div></div>
+    <button id="jump-touch" type="button">JUMP</button>
+  </div>
+
+  <div class="overlay" id="start">
+    <div class="card">
+      <h1>SKYWARD POKÉ-TOWN</h1>
+      <p>Explore <b>Skyward Town</b>, talk to villagers, heal at the Poké-Center, and throw a 3D Pokéball to summon &amp; <b>possess</b> your creature in real-time battles.</p>
+      <div class="hint">
+        WASD / Arrows: Move · Mouse Drag / Lock: Look · Space: Jump / Double-Jump / Glide<br>
+        1 / 2 / 3: Select Creature · Left Click / E: Throw Pokéball · Q / Tab: Recall to Human<br>
+        Z / X: Creature Moves · Shift: Dodge Dash · R: Restart · Esc: Pause · M: Mute
+      </div>
+      <button class="btn-primary" id="go" type="button">Enter Skyward Town</button>
+    </div>
+  </div>
+
+  <div class="overlay hide" id="pause">
+    <div class="card">
+      <h1>PAUSED</h1>
+      <p>Take a breather in Skyward Town.</p>
+      <button class="btn-primary" id="resume" type="button">Resume</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const $ = id => document.getElementById(id);
+      const PI = Math.PI;
+      const PLAYER_RADIUS = 0.35;
+      const GRAVITY = 24;
+
+      // ---- Procedural Web Audio SFX ----
+      let audioCtx = null;
+      let muted = false;
+      function initAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        } catch (e) {}
+      }
+      function playTone(f1, f2, dur, wave, vol, delay = 0) {
+        if (muted || !audioCtx) return;
+        try {
+          const t = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(f1, t);
+          if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        } catch (e) {}
+      }
+      function sfx(type) {
+        if (muted) return;
+        initAudio();
+        if (type === 'jump') playTone(260, 520, 0.14, 'sine', 0.07);
+        else if (type === 'djump') playTone(420, 820, 0.15, 'triangle', 0.07);
+        else if (type === 'throw') playTone(560, 260, 0.14, 'triangle', 0.08);
+        else if (type === 'bounce') playTone(220, 390, 0.1, 'sine', 0.06);
+        else if (type === 'morph') {
+          playTone(340, 680, 0.18, 'sine', 0.08, 0);
+          playTone(680, 1080, 0.24, 'triangle', 0.08, 0.08);
+        } else if (type === 'fire') playTone(480, 130, 0.22, 'sawtooth', 0.07);
+        else if (type === 'water') playTone(760, 310, 0.2, 'sine', 0.08);
+        else if (type === 'grass') playTone(380, 740, 0.18, 'triangle', 0.07);
+        else if (type === 'dash') playTone(300, 620, 0.1, 'square', 0.045);
+        else if (type === 'heal') {
+          playTone(523, 523, 0.16, 'sine', 0.07, 0);
+          playTone(659, 659, 0.16, 'sine', 0.07, 0.1);
+          playTone(784, 784, 0.28, 'sine', 0.08, 0.2);
+        } else if (type === 'catch') {
+          playTone(587, 880, 0.16, 'triangle', 0.08, 0);
+          playTone(880, 1175, 0.25, 'sine', 0.08, 0.12);
+        } else if (type === 'hurt') playTone(210, 75, 0.22, 'sawtooth', 0.065);
+      }
+
+      // ---- Creature Roster Definitions ----
+      const CREATURES = {
+        emberlyn: {
+          id: 'emberlyn',
+          name: 'Emberlyn',
+          type: 'FIRE',
+          color: '#ef4444',
+          hex: 0xef4444,
+          accent: 0xfbbf24,
+          maxHp: 110,
+          move1: { name: 'Ember Burst', cd: 0.75, dmg: 26, range: 9.5 },
+          move2: { name: 'Flame Nova', cd: 2.2, dmg: 42, range: 5.5 }
+        },
+        dewfin: {
+          id: 'dewfin',
+          name: 'Dewfin',
+          type: 'WATER',
+          color: '#0ea5e9',
+          hex: 0x0ea5e9,
+          accent: 0x7dd3fc,
+          maxHp: 120,
+          move1: { name: 'Aqua Jet', cd: 0.7, dmg: 24, range: 10.0 },
+          move2: { name: 'Tidal Pulse', cd: 2.1, dmg: 40, range: 6.2 }
+        },
+        mosskit: {
+          id: 'mosskit',
+          name: 'Mosskit',
+          type: 'GRASS',
+          color: '#22c55e',
+          hex: 0x22c55e,
+          accent: 0xa3e635,
+          maxHp: 125,
+          move1: { name: 'Leaf Cutter', cd: 0.65, dmg: 25, range: 9.5 },
+          move2: { name: 'Vine Bloom', cd: 2.0, dmg: 39, range: 5.8 }
+        }
+      };
+
+      const TYPE_CHART = {
+        FIRE:  { FIRE: 0.85, WATER: 0.65, GRASS: 1.5 },
+        WATER: { FIRE: 1.5,  WATER: 0.85, GRASS: 0.65 },
+        GRASS: { FIRE: 0.65, WATER: 1.5,  GRASS: 0.85 }
+      };
+
+      const rosterSlots = [null, CREATURES.emberlyn, CREATURES.dewfin, CREATURES.mosskit];
+      let selectedSlot = 1;
+      let possession = 'human'; // 'human' | 'creature'
+      let activeCreature = CREATURES.emberlyn;
+      let morphBlend = 0; // 0 = human, 1 = creature
+
+      const playerStats = {
+        humanHp: 100,
+        humanMaxHp: 100,
+        lives: 5,
+        maxLives: 5,
+        creatureHp: { emberlyn: 110, dewfin: 120, mosskit: 125 },
+        captured: 0,
+        wins: 0
+      };
+
+      // ---- Scene, Camera, Renderer ----
+      const canvas = $('game-canvas');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x7ec8ff);
+      scene.fog = new THREE.FogExp2(0xa6dcff, 0.0085);
+
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 350);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      scene.add(new THREE.HemisphereLight(0xd4eeff, 0x5c9652, 0.95));
+      const sun = new THREE.DirectionalLight(0xfff5d6, 0.95);
+      sun.position.set(42, 70, 32);
+      scene.add(sun);
+
+      // Sun & Drifting Clouds
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(9, 18, 14),
+        new THREE.MeshBasicMaterial({ color: 0xfff3a8, fog: false })
+      );
+      sunMesh.position.set(85, 82, -110);
+      scene.add(sunMesh);
+
+      const clouds = [];
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.9 });
+      for (let i = 0; i < 18; i++) {
+        const g = new THREE.Group();
+        for (let j = 0; j < 3; j++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(2.8 + Math.random() * 2.2, 10, 8), cloudMat);
+          p.scale.set(1.35, 0.65, 1.0);
+          p.position.set((j - 1) * 3.3, Math.random() * 0.8, (Math.random() - 0.5) * 1.8);
+          g.add(p);
+        }
+        g.position.set((Math.random() - 0.5) * 190, 22 + Math.random() * 18, (Math.random() - 0.5) * 190);
+        g.userData.speed = 0.8 + Math.random() * 1.2;
+        clouds.push(g);
+        scene.add(g);
+      }
+
+      // ---- Skyward Town Ground, Cobblestone Paths & Tall Grass Zones ----
+      const townGround = new THREE.Mesh(
+        new THREE.CylinderGeometry(58, 64, 4.5, 40),
+        new THREE.MeshStandardMaterial({ color: 0x57c258, roughness: 0.88 })
+      );
+      townGround.position.set(0, -2.25, 0);
+      scene.add(townGround);
+
+      // Central plaza & paths
+      const pathMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.92 });
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 9.8, 0.14, 28), pathMat);
+      plaza.position.set(0, 0.05, 0);
+      scene.add(plaza);
+
+      const nsPath = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.12, 68), pathMat);
+      nsPath.position.set(0, 0.04, 0);
+      scene.add(nsPath);
+
+      const ewPath = new THREE.Mesh(new THREE.BoxGeometry(66, 0.12, 4.6), pathMat);
+      ewPath.position.set(0, 0.04, 0);
+      scene.add(ewPath);
+
+      // Town Square Fountain
+      const fountainBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.5, 0.8, 20),
+        new THREE.MeshStandardMaterial({ color: 0xd8d2c7, roughness: 0.7 })
+      );
+      fountainBase.position.set(0, 0.4, 0);
+      scene.add(fountainBase);
+
+      const waterDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.75, 2.75, 0.18, 20),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.2 })
+      );
+      waterDisc.position.set(0, 0.78, 0);
+      scene.add(waterDisc);
+
+      const fountainSpout = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.55, 1.8, 12),
+        new THREE.MeshStandardMaterial({ color: 0xe7e2d8, roughness: 0.65 })
+      );
+      fountainSpout.position.set(0, 1.3, 0);
+      scene.add(fountainSpout);
+
+      // Healing Pad (Poké-Center) at North-West
+      const healPadPos = { x: -16, z: -12, r: 3.4 };
+      const healPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(healPadPos.r, healPadPos.r + 0.3, 0.22, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.25, roughness: 0.4 })
+      );
+      healPad.position.set(healPadPos.x, 0.11, healPadPos.z);
+      scene.add(healPad);
+
+      const healRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.7, 2.25, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      healRing.rotation.x = -PI / 2;
+      healRing.position.set(healPadPos.x, 0.24, healPadPos.z);
+      scene.add(healRing);
+
+      // Solid colliders list: { x, z, r, maxY }
+      const colliders = [
+        { x: 0, z: 0, r: 3.55, maxY: 2.5 } // Fountain
+      ];
+
+      function addBuilding(x, z, w, d, h, wallColor, roofColor, badgeColor) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.82 })
+        );
+        body.position.y = h / 2;
+        g.add(body);
+
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(Math.max(w, d) * 0.82, h * 0.65, 4),
+          new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.72 })
+        );
+        roof.position.y = h + h * 0.31;
+        roof.rotation.y = PI / 4;
+        g.add(roof);
+
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 2.1, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
+        );
+        door.position.set(0, 1.05, d / 2 + 0.08);
+        g.add(door);
+
+        if (badgeColor) {
+          const sign = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.65, 0.26),
+            new THREE.MeshStandardMaterial({ color: badgeColor, roughness: 0.4 })
+          );
+          sign.position.set(0, h - 0.5, d / 2 + 0.14);
+          g.add(sign);
+        }
+
+        g.position.set(x, 0, z);
+        scene.add(g);
+        colliders.push({ x, z, r: Math.max(w, d) * 0.54, maxY: h + 1.5 });
+      }
+
+      // Poké-Center (NW), Professor's Lab (NE), Cottages (SW & SE)
+      addBuilding(-16, -19.5, 7.6, 6.4, 4.2, 0xfff8f5, 0xe11d48, 0xfef2f2);
+      addBuilding(16, -19.5, 8.2, 6.6, 4.4, 0xf0f9ff, 0x0284c7, 0xfacc15);
+      addBuilding(-17, 16, 6.4, 5.6, 3.6, 0xfffbeb, 0xd97706, null);
+      addBuilding(17, 16, 6.6, 5.8, 3.7, 0xfaf5ff, 0x7c3aed, null);
+
+      // Professor's Ball Stand near Lab
+      const standBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.3, 1.5, 1.1, 14),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 })
+      );
+      standBase.position.set(11.5, 0.55, -12.5);
+      scene.add(standBase);
+      colliders.push({ x: 11.5, z: -12.5, r: 1.4, maxY: 1.8 });
+
+      [0xef4444, 0x0ea5e9, 0x22c55e].forEach((c, idx) => {
+        const b = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 12, 10),
+          new THREE.MeshStandardMaterial({ color: c, roughness: 0.25, metalness: 0.2 })
+        );
+        b.position.set(11.5 + (idx - 1) * 0.72, 1.32, -12.5);
+        scene.add(b);
+      });
+
+      // Fences around town perimeter & meadows
+      const fenceMat = new THREE.MeshStandardMaterial({ color: 0x9c6b43, roughness: 0.9 });
+      for (let a = 0; a < 24; a++) {
+        const ang = (a / 24) * PI * 2;
+        if (Math.abs(Math.sin(ang)) < 0.22 || Math.abs(Math.cos(ang)) < 0.22) continue;
+        const fx = Math.cos(ang) * 44;
+        const fz = Math.sin(ang) * 44;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.28), fenceMat);
+        post.position.set(fx, 0.62, fz);
+        post.rotation.y = -ang;
+        scene.add(post);
+        colliders.push({ x: fx, z: fz, r: 0.35, maxY: 1.4 });
+      }
+
+      // Trees & Flowers
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7b4f2e, roughness: 0.95 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f9e44, roughness: 0.85 });
+      const treeCoords = [
+        [-27, -14], [-25, 6], [-28, 22], [27, -15], [26, 7], [28, 23],
+        [-10, -31], [11, -31], [-12, 31], [12, 31], [-34, -2], [34, -2]
+      ];
+      treeCoords.forEach(([tx, tz], i) => {
+        const s = 0.9 + (i % 3) * 0.16;
+        const tg = new THREE.Group();
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.38 * s, 2.3 * s, 8), trunkMat);
+        tr.position.y = 1.15 * s;
+        tg.add(tr);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5 * s, 0), leafMat);
+        cr.position.y = 2.8 * s;
+        tg.add(cr);
+        tg.position.set(tx, 0, tz);
+        scene.add(tg);
+        colliders.push({ x: tx, z: tz, r: 0.55 * s, maxY: 4.0 });
+      });
+
+      const flowerColors = [0xffd166, 0xff6b8b, 0xfff3b0, 0xc084fc];
+      for (let i = 0; i < 65; i++) {
+        const ang = Math.random() * PI * 2;
+        const rad = 7 + Math.random() * 34;
+        const fx = Math.cos(ang) * rad;
+        const fz = Math.sin(ang) * rad;
+        if (Math.abs(fx) < 3.2 || Math.abs(fz) < 3.2) continue;
+        const fl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 6, 6),
+          new THREE.MeshBasicMaterial({ color: flowerColors[i % flowerColors.length] })
+        );
+        fl.position.set(fx, 0.18, fz);
+        scene.add(fl);
+      }
+
+      // Tall-Grass / Meadow Battle Zones
+      const grassZones = [
+        { name: 'East Meadow', x: 25, z: 0, w: 14, d: 14 },
+        { name: 'South Tall Grass', x: 0, z: 26, w: 16, d: 12 },
+        { name: 'West Wilds', x: -26, z: 0, w: 14, d: 14 }
+      ];
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0x2ca844, roughness: 0.78 });
+      grassZones.forEach(z => {
+        const patch = new THREE.Mesh(
+          new THREE.BoxGeometry(z.w, 0.1, z.d),
+          new THREE.MeshStandardMaterial({ color: 0x3bb54a, roughness: 0.9 })
+        );
+        patch.position.set(z.x, 0.06, z.z);
+        scene.add(patch);
+        for (let i = 0; i < 36; i++) {
+          const bx = z.x + (Math.random() - 0.5) * (z.w - 1);
+          const bz = z.z + (Math.random() - 0.5) * (z.d - 1);
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.95, 4), bladeMat);
+          blade.position.set(bx, 0.48, bz);
+          scene.add(blade);
+        }
+      });
+
+      // ---- NPCs with Speech Bubbles ----
+      function makeNpc(name, x, z, robeColor, line) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.05, 12), new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.75 }));
+        body.position.y = 0.65;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), new THREE.MeshStandardMaterial({ color: 0xffd4b5, roughness: 0.75 }));
+        head.position.y = 1.38;
+        g.add(head);
+
+        // Floating speech icon
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(6, 6, 116, 44, 16);
+        ctx.fill();
+        ctx.fillStyle = '#13314d';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('CHAT', 64, 36);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+        sprite.scale.set(1.35, 0.68, 1);
+        sprite.position.y = 2.15;
+        g.add(sprite);
+
+        g.position.set(x, 0, z);
+        scene.add(g);
+        colliders.push({ x, z, r: 0.55, maxY: 1.8 });
+        return { name, x, z, line, mesh: g, sprite };
+      }
+
+      const npcs = [
+        makeNpc('Prof. Elmira', 8.8, -10.8, 0xf8fafc, 'Pick 1/2/3, throw a Pokéball (Click/E) to possess your creature, and press Q to recall!'),
+        makeNpc('Nurse Joya', -13.2, -10.6, 0xf472b6, 'Step onto the glowing crimson Poké-Center pad to restore HP and hearts.'),
+        makeNpc('Scout Leo', 6.5, 9.5, 0x38bdf8, 'Wild Emberlyn, Dewfin, and Mosskit roam the tall grass zones. Type advantage deals 1.5x damage!')
+      ];
+
+      // ---- Articulated Player Character (Preserved from Skyward Meadow, NO knife/hook) ----
+      const kid = new THREE.Group();
+      const makeMat = (c, opts = {}) => new THREE.MeshStandardMaterial({
+        color: c, roughness: opts.roughness !== undefined ? opts.roughness : 0.75, metalness: opts.metalness || 0.05
+      });
+      const addPart = (geo, c, x, y, z, parent = kid, opts = {}) => {
+        const m = new THREE.Mesh(geo, makeMat(c, opts));
+        m.position.set(x, y, z);
+        parent.add(m);
+        return m;
+      };
+
+      const torsoGroup = new THREE.Group();
+      torsoGroup.position.set(0, 0.82, 0);
+      kid.add(torsoGroup);
+      addPart(new THREE.CylinderGeometry(0.24, 0.31, 0.56, 14), 0x2f8de0, 0, 0, 0, torsoGroup);
+      addPart(new THREE.TorusGeometry(0.22, 0.045, 8, 16), 0xf6f9ff, 0, 0.28, 0, torsoGroup).rotation.x = PI / 2;
+      addPart(new THREE.CylinderGeometry(0.305, 0.315, 0.11, 14), 0x6b4423, 0, -0.22, 0, torsoGroup);
+      addPart(new THREE.BoxGeometry(0.12, 0.12, 0.06), 0xffd24c, 0, -0.22, 0.3, torsoGroup, { metalness: 0.5, roughness: 0.25 });
+      addPart(new THREE.BoxGeometry(0.34, 0.38, 0.18), 0x8b5a2b, 0, 0.04, -0.29, torsoGroup);
+      addPart(new THREE.CylinderGeometry(0.075, 0.075, 0.38, 10), 0xe8c98a, 0, 0.26, -0.31, torsoGroup).rotation.z = PI / 2;
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.33, 0);
+      kid.add(headGroup);
+      const skinColor = 0xffd4b5;
+      const hairColor = 0x56351d;
+      addPart(new THREE.SphereGeometry(0.27, 20, 16), skinColor, 0, 0, 0, headGroup);
+      const hairTop = addPart(new THREE.SphereGeometry(0.29, 20, 14, 0, PI * 2, 0, PI * 0.5), hairColor, 0, 0.035, -0.025, headGroup);
+      hairTop.rotation.x = -0.26;
+      addPart(new THREE.SphereGeometry(0.278, 18, 14, PI * 0.65, PI * 1.7, PI * 0.2, PI * 0.62), hairColor, 0, 0.01, -0.045, headGroup);
+      const bangL = addPart(new THREE.SphereGeometry(0.11, 12, 10), hairColor, -0.1, 0.19, 0.21, headGroup);
+      bangL.scale.set(1.3, 0.6, 0.65); bangL.rotation.z = 0.28;
+      const bangR = addPart(new THREE.SphereGeometry(0.12, 12, 10), hairColor, 0.09, 0.195, 0.21, headGroup);
+      bangR.scale.set(1.35, 0.6, 0.65); bangR.rotation.z = -0.24;
+
+      const legs = [];
+      const arms = [];
+      for (const sx of [-1, 1]) {
+        const ear = addPart(new THREE.SphereGeometry(0.06, 10, 8), skinColor, sx * 0.265, -0.01, -0.01, headGroup);
+        ear.scale.set(0.55, 1.0, 0.85);
+        addPart(new THREE.SphereGeometry(0.044, 12, 10), 0x162436, sx * 0.095, 0.015, 0.248, headGroup);
+        const brow = addPart(new THREE.BoxGeometry(0.085, 0.02, 0.025), 0x3b2314, sx * 0.095, 0.088, 0.245, headGroup);
+        brow.rotation.z = sx * -0.12;
+
+        const lp = new THREE.Group();
+        lp.position.set(sx * 0.13, 0.52, 0);
+        addPart(new THREE.CylinderGeometry(0.085, 0.075, 0.34, 10), 0x334e75, 0, -0.17, 0, lp);
+        addPart(new THREE.BoxGeometry(0.16, 0.15, 0.24), 0x6b4423, 0, -0.44, 0.04, lp);
+        kid.add(lp);
+        legs.push(lp);
+
+        const ap = new THREE.Group();
+        ap.position.set(sx * 0.33, 1.04, 0);
+        addPart(new THREE.SphereGeometry(0.095, 10, 8), 0x2f8de0, 0, 0, 0, ap);
+        addPart(new THREE.CylinderGeometry(0.062, 0.055, 0.32, 10), 0x2f8de0, 0, -0.18, 0, ap);
+        addPart(new THREE.SphereGeometry(0.068, 10, 8), 0xffd4b5, 0, -0.37, 0, ap);
+        kid.add(ap);
+        arms.push(ap);
+      }
+      addPart(new THREE.SphereGeometry(0.032, 10, 8), 0xf3b692, 0, -0.035, 0.268, headGroup);
+      scene.add(kid);
+
+      // ---- Possessable Creature Avatar (Emberlyn / Dewfin / Mosskit) ----
+      const creatureRig = new THREE.Group();
+      const cBodyMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+      const cAccentMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.35 });
+      const cBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14), cBodyMat);
+      cBody.scale.set(1.0, 0.92, 1.15);
+      cBody.position.y = 0.68;
+      creatureRig.add(cBody);
+
+      const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), cBodyMat);
+      cHead.position.set(0, 1.24, 0.16);
+      creatureRig.add(cHead);
+
+      const cCrest = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.68, 6), cAccentMat);
+      cCrest.position.set(0, 1.72, 0.08);
+      cCrest.rotation.x = -0.25;
+      creatureRig.add(cCrest);
+
+      const cTail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.95, 8), cAccentMat);
+      cTail.position.set(0, 0.85, -0.78);
+      cTail.rotation.x = -1.05;
+      creatureRig.add(cTail);
+
+      for (const sx of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+        eye.position.set(sx * 0.16, 1.3, 0.52);
+        creatureRig.add(eye);
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 6), cAccentMat);
+        ear.position.set(sx * 0.32, 1.56, 0.12);
+        ear.rotation.z = sx * -0.55;
+        creatureRig.add(ear);
+      }
+      creatureRig.visible = false;
+      scene.add(creatureRig);
+
+      // Grounded Blob Shadow
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.55, 20),
+        new THREE.MeshBasicMaterial({ color: 0x14381a, transparent: true, opacity: 0.36, depthWrite: false })
+      );
+      shadow.rotation.x = -PI / 2;
+      scene.add(shadow);
+
+      // ---- 3D Pokéball Mesh & Projectile State ----
+      function createPokeballMesh() {
+        const g = new THREE.Group();
+        const top = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 14, 10, 0, PI * 2, 0, PI * 0.5),
+          new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.25, metalness: 0.15 })
+        );
+        g.add(top);
+        const bot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 14, 10, 0, PI * 2, PI * 0.5, PI * 0.5),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+        );
+        g.add(bot);
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.266, 0.266, 0.06, 14),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+        );
+        g.add(band);
+        const btn = new THREE.Mesh(
+          new THREE.SphereGeometry(0.08, 10, 8),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfffbeb, emissiveIntensity: 0.4 })
+        );
+        btn.position.z = 0.24;
+        g.add(btn);
+        return g;
+      }
+
+      const pokeballMesh = createPokeballMesh();
+      pokeballMesh.visible = false;
+      scene.add(pokeballMesh);
+
+      const ballState = {
+        active: false,
+        mode: 'summon', // 'summon' | 'capture'
+        targetSlot: 1,
+        targetEnemy: null,
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        bounces: 0,
+        timer: 0
+      };
+
+      // ---- Projectiles & Particles ----
+      const projectiles = [];
+      const particles = [];
+
+      function spawnBurst(x, y, z, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11, 6, 6),
+            new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 })
+          );
+          m.position.set(x, y, z);
+          scene.add(m);
+          const a = Math.random() * PI * 2;
+          const sp = 2 + Math.random() * 4.5;
+          particles.push({ mesh: m, vx: Math.cos(a) * sp, vy: 2 + Math.random() * 4, vz: Math.sin(a) * sp, life: 0.65, maxLife: 0.65 });
+        }
+      }
+
+      function spawnAttackProjectile(x, y, z, dx, dz, color, dmg, ownerType, fromPlayer) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(fromPlayer ? 0.28 : 0.24, 10, 8),
+          new THREE.MeshBasicMaterial({ color })
+        );
+        m.position.set(x, y, z);
+        scene.add(m);
+        projectiles.push({ mesh: m, vx: dx * 18, vz: dz * 18, life: 0.85, dmg, ownerType, fromPlayer });
+      }
+
+      // ---- Wild Creatures in Tall Grass Zones ----
+      const wildEnemies = [];
+      function spawnWildCreatures() {
+        wildEnemies.forEach(e => scene.remove(e.mesh));
+        wildEnemies.length = 0;
+        const defs = [
+          { key: 'mosskit', zone: grassZones[0] },
+          { key: 'emberlyn', zone: grassZones[0] },
+          { key: 'emberlyn', zone: grassZones[1] },
+          { key: 'dewfin', zone: grassZones[1] },
+          { key: 'dewfin', zone: grassZones[2] },
+          { key: 'mosskit', zone: grassZones[2] }
+        ];
+        defs.forEach((d, idx) => {
+          const spec = CREATURES[d.key];
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(
+            new THREE.SphereGeometry(0.54, 14, 12),
+            new THREE.MeshStandardMaterial({ color: spec.hex, roughness: 0.45 })
+          );
+          body.position.y = 0.62;
+          g.add(body);
+          const crown = new THREE.Mesh(
+            new THREE.ConeGeometry(0.24, 0.55, 6),
+            new THREE.MeshStandardMaterial({ color: spec.accent, roughness: 0.35 })
+          );
+          crown.position.y = 1.25;
+          g.add(crown);
+
+          const x = d.zone.x + (idx % 2 === 0 ? -3.2 : 3.2);
+          const z = d.zone.z + (idx < 3 ? -2.2 : 2.2);
+          g.position.set(x, 0, z);
+          scene.add(g);
+          wildEnemies.push({
+            id: idx,
+            spec,
+            zone: d.zone,
+            x, z,
+            vx: (Math.random() - 0.5) * 3,
+            vz: (Math.random() - 0.5) * 3,
+            hp: 85,
+            maxHp: 85,
+            alive: true,
+            atkCd: 1.2,
+            mesh: g
+          });
+        });
+      }
+
+      // ---- Player & Camera State ----
+      const player = { x: 0, y: 0, z: 7.5, vx: 0, vz: 0, vy: 0, ground: true, face: PI };
+      let camYaw = 0;
+      let camPitch = 0.42;
+      let state = 'menu';
+      let simTime = 0;
+      let coyote = 0;
+      let airJumps = 1;
+      let jumpBuffer = 0;
+      let jumpHeld = false;
+      let dashTimer = 0;
+      let dashCd = 0;
+      let move1Cd = 0;
+      let move2Cd = 0;
+      let hurtCd = 0;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1900);
+      }
+
+      function syncRosterUI() {
+        document.querySelectorAll('.roster-btn').forEach(btn => {
+          const slot = Number(btn.dataset.slot);
+          const active = (slot === 0 && possession === 'human') || (slot === selectedSlot && possession === 'creature');
+          btn.classList.toggle('active', active);
+        });
+      }
+
+      function updateHUD() {
+        const formName = $('form-name');
+        const formType = $('form-type');
+        const hpFill = $('hp-fill');
+        const hpText = $('hp-text');
+
+        if (possession === 'creature' && activeCreature) {
+          const hp = Math.max(0, playerStats.creatureHp[activeCreature.id] ?? activeCreature.maxHp);
+          formName.textContent = activeCreature.name;
+          formType.textContent = activeCreature.type;
+          formType.style.background = activeCreature.color;
+          const pct = (hp / activeCreature.maxHp) * 100;
+          hpFill.style.width = pct + '%';
+          hpFill.style.background = pct < 30 ? '#ef4444' : activeCreature.color;
+          hpText.textContent = `${Math.ceil(hp)}/${activeCreature.maxHp}`;
+          $('btnMove1').textContent = `[Z] ${activeCreature.move1.name}`;
+          $('btnMove2').textContent = `[X] ${activeCreature.move2.name}`;
+        } else {
+          formName.textContent = 'Adventurer';
+          formType.textContent = 'HUMAN';
+          formType.style.background = '#2f8de0';
+          const pct = (playerStats.humanHp / playerStats.humanMaxHp) * 100;
+          hpFill.style.width = pct + '%';
+          hpFill.style.background = 'linear-gradient(90deg,#22c55e,#4ade80)';
+          hpText.textContent = `${Math.ceil(playerStats.humanHp)}/${playerStats.humanMaxHp}`;
+          $('btnMove1').textContent = '[Z] Move 1';
+          $('btnMove2').textContent = '[X] Move 2';
+        }
+
+        $('hearts-row').textContent = '♥'.repeat(playerStats.lives) + '♡'.repeat(playerStats.maxLives - playerStats.lives);
+        const zone = grassZones.find(z => Math.abs(player.x - z.x) < z.w * 0.55 && Math.abs(player.z - z.z) < z.d * 0.55);
+        $('sub-stats').textContent = `Captured: ${playerStats.captured} · Wins: ${playerStats.wins} · Zone: ${zone ? zone.name : 'Town Square'}`;
+        $('compass-label').textContent = zone ? zone.name.toUpperCase() : 'SKYWARD TOWN';
+
+        // Nearest wild creature HUD
+        let nearest = null;
+        let bestD = 12.5;
+        for (const e of wildEnemies) {
+          if (!e.alive) continue;
+          const d = Math.hypot(e.x - player.x, e.z - player.z);
+          if (d < bestD) { bestD = d; nearest = e; }
+        }
+        const eHud = $('enemy-hud');
+        if (nearest) {
+          eHud.classList.remove('hide');
+          $('enemy-name').textContent = `Wild ${nearest.spec.name}`;
+          $('enemy-type').textContent = nearest.spec.type;
+          $('enemy-type').style.background = nearest.spec.color;
+          $('enemy-hp-fill').style.width = `${Math.max(0, (nearest.hp / nearest.maxHp) * 100)}%`;
+          $('enemy-hp-text').textContent = `${Math.ceil(nearest.hp)}/${nearest.maxHp}`;
+        } else {
+          eHud.classList.add('hide');
+        }
+
+        // NPC speech bubble
+        let nearNpc = null;
+        for (const n of npcs) {
+          if (Math.hypot(n.x - player.x, n.z - player.z) < 4.2) { nearNpc = n; break; }
+        }
+        const sb = $('speech-box');
+        if (nearNpc) {
+          sb.classList.remove('hide');
+          $('speech-speaker').textContent = nearNpc.name;
+          $('speech-text').textContent = nearNpc.line;
+        } else {
+          sb.classList.add('hide');
+        }
+
+        $('btnMove1').classList.toggle('cd', move1Cd > 0);
+        $('btnMove2').classList.toggle('cd', move2Cd > 0);
+        $('btnDash').classList.toggle('cd', dashCd > 0);
+        syncRosterUI();
+      }
+
+      // ---- Core Mechanics: Throw Pokéball, Possess Creature, Recall ----
+      function throwPokeball(slotOverride) {
+        if (state !== 'play' || ballState.active) return;
+        const slot = slotOverride || selectedSlot;
+        const spec = rosterSlots[slot] || CREATURES.emberlyn;
+        selectedSlot = slot;
+        activeCreature = spec;
+
+        // Check if aiming near a low-HP wild creature to catch
+        let catchTarget = null;
+        for (const e of wildEnemies) {
+          if (!e.alive) continue;
+          const d = Math.hypot(e.x - player.x, e.z - player.z);
+          if (d < 8.5 && e.hp <= e.maxHp * 0.55) { catchTarget = e; break; }
+        }
+
+        ballState.active = true;
+        ballState.mode = catchTarget ? 'capture' : 'summon';
+        ballState.targetSlot = slot;
+        ballState.targetEnemy = catchTarget;
+        ballState.bounces = 0;
+        ballState.timer = 0;
+
+        const dirX = Math.sin(player.face);
+        const dirZ = Math.cos(player.face);
+        ballState.pos.set(player.x + dirX * 0.7, player.y + 1.15, player.z + dirZ * 0.7);
+        ballState.vel.set(dirX * 13.5, 6.2, dirZ * 13.5);
+        pokeballMesh.visible = true;
+        pokeballMesh.position.copy(ballState.pos);
+        sfx('throw');
+      }
+
+      function possessCreature(spec) {
+        if ((playerStats.creatureHp[spec.id] ?? 0) <= 0) {
+          playerStats.creatureHp[spec.id] = Math.round(spec.maxHp * 0.5);
+        }
+        activeCreature = spec;
+        possession = 'creature';
+        cBodyMat.color.setHex(spec.hex);
+        cAccentMat.color.setHex(spec.accent);
+        spawnBurst(player.x, player.y + 0.9, player.z, spec.hex, 22);
+        sfx('morph');
+        showToast(`Possessed ${spec.name} (${spec.type})!`);
+        updateHUD();
+      }
+
+      function recallToHuman() {
+        if (possession === 'human' && !ballState.active) return;
+        possession = 'human';
+        ballState.active = false;
+        pokeballMesh.visible = false;
+        spawnBurst(player.x, player.y + 0.9, player.z, 0x93c5fd, 14);
+        sfx('bounce');
+        showToast('Recalled to Adventurer!');
+        updateHUD();
+      }
+
+      function triggerMove(idx) {
+        if (state !== 'play') return;
+        if (possession !== 'creature') {
+          showToast('Throw a Pokéball (E / Click) to possess a creature first!');
+          return;
+        }
+        const move = idx === 1 ? activeCreature.move1 : activeCreature.move2;
+        if (idx === 1 && move1Cd > 0) return;
+        if (idx === 2 && move2Cd > 0) return;
+        if (idx === 1) move1Cd = move.cd; else move2Cd = move.cd;
+
+        const fx = Math.sin(player.face);
+        const fz = Math.cos(player.face);
+        if (idx === 1) {
+          spawnAttackProjectile(player.x + fx * 0.8, player.y + 0.9, player.z + fz * 0.8, fx, fz, activeCreature.accent, move.dmg, activeCreature.type, true);
+          sfx(activeCreature.id);
+        } else {
+          // Radial burst move
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * PI * 2;
+            spawnAttackProjectile(player.x + Math.cos(a) * 0.7, player.y + 0.85, player.z + Math.sin(a) * 0.7, Math.cos(a), Math.sin(a), activeCreature.accent, move.dmg, activeCreature.type, true);
+          }
+          spawnBurst(player.x, player.y + 0.8, player.z, activeCreature.hex, 18);
+          sfx(activeCreature.id);
+        }
+        updateHUD();
+      }
+
+      function triggerDash() {
+        if (state !== 'play' || dashCd > 0) return;
+        dashTimer = 0.22;
+        dashCd = 1.05;
+        const fx = Math.sin(player.face);
+        const fz = Math.cos(player.face);
+        player.vx = fx * 18;
+        player.vz = fz * 18;
+        spawnBurst(player.x, player.y + 0.4, player.z, 0xffffff, 8);
+        sfx('dash');
+      }
+
+      // ---- Input & Controls ----
+      const keys = {};
+      const joy = { x: 0, y: 0 };
+      let pointerLocked = false;
+      let mouseDragging = false;
+      let lastX = 0, lastY = 0;
+      let touchDragId = null;
+
+      function tryLock() {
+        try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (e) {}
+      }
+      function tryUnlock() {
+        try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
+      }
+
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          jumpHeld = true;
+          if (!e.repeat) jumpBuffer = 0.14;
+        } else if (e.code === 'KeyE') {
+          throwPokeball(selectedSlot);
+        } else if (e.code === 'KeyQ' || e.code === 'Tab') {
+          e.preventDefault();
+          recallToHuman();
+        } else if (e.code === 'Digit1') {
+          selectedSlot = 1; activeCreature = rosterSlots[1]; throwPokeball(1);
+        } else if (e.code === 'Digit2') {
+          selectedSlot = 2; activeCreature = rosterSlots[2]; throwPokeball(2);
+        } else if (e.code === 'Digit3') {
+          selectedSlot = 3; activeCreature = rosterSlots[3]; throwPokeball(3);
+        } else if (e.code === 'Digit0') {
+          recallToHuman();
+        } else if (e.code === 'KeyZ') {
+          triggerMove(1);
+        } else if (e.code === 'KeyX') {
+          triggerMove(2);
+        } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          triggerDash();
+        } else if (e.code === 'KeyM') {
+          toggleMute();
+        } else if (e.code === 'KeyR' && state !== 'menu') {
+          resetGame();
+          showToast('Town restarted');
+        } else if (e.code === 'Escape' && state !== 'menu') {
+          togglePause();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        keys[e.code] = false;
+        if (e.code === 'Space') jumpHeld = false;
+      });
+
+      document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === canvas; });
+      document.addEventListener('mousemove', e => {
+        if (state !== 'play') return;
+        if (pointerLocked) {
+          camYaw -= e.movementX * 0.0028;
+          camPitch = Math.max(0.14, Math.min(1.2, camPitch + e.movementY * 0.0024));
+        } else if (mouseDragging) {
+          camYaw -= (e.clientX - lastX) * 0.0055;
+          camPitch = Math.max(0.14, Math.min(1.2, camPitch + (e.clientY - lastY) * 0.0045));
+          lastX = e.clientX; lastY = e.clientY;
+        }
+      });
+
+      canvas.addEventListener('pointerdown', e => {
+        initAudio();
+        if (e.pointerType === 'touch') {
+          touchDragId = e.pointerId;
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          return;
+        }
+        if (state !== 'play') return;
+        if (e.button === 0) {
+          if (possession === 'human' && !ballState.active) {
+            throwPokeball(selectedSlot);
+          } else if (possession === 'creature') {
+            triggerMove(1);
+          }
+        }
+        mouseDragging = true;
+        lastX = e.clientX; lastY = e.clientY;
+        tryLock();
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch' && touchDragId === e.pointerId) {
+          camYaw -= e.movementX * 0.006;
+          camPitch = Math.max(0.14, Math.min(1.2, camPitch + e.movementY * 0.005));
+        }
+      });
+
+      window.addEventListener('pointerup', e => {
+        if (e.pointerType === 'touch' && touchDragId === e.pointerId) touchDragId = null;
+        mouseDragging = false;
+      });
+
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        $('touch').style.display = 'block';
+        const stick = $('stick'), knob = $('knob');
+        let sid = null, ox = 0, oy = 0;
+        const moveStick = e => {
+          let dx = e.clientX - ox, dy = e.clientY - oy;
+          const len = Math.hypot(dx, dy), max = 44;
+          if (len > max) { dx *= max / len; dy *= max / len; }
+          joy.x = dx / max; joy.y = dy / max;
+          knob.style.transform = `translate(${dx}px,${dy}px)`;
+        };
+        stick.addEventListener('pointerdown', e => {
+          e.stopPropagation(); initAudio(); sid = e.pointerId;
+          try { stick.setPointerCapture(sid); } catch (err) {}
+          const r = stick.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+          moveStick(e);
+        });
+        stick.addEventListener('pointermove', e => { if (sid === e.pointerId) moveStick(e); });
+        const endStick = () => { sid = null; joy.x = 0; joy.y = 0; knob.style.transform = ''; };
+        stick.addEventListener('pointerup', endStick); stick.addEventListener('pointercancel', endStick);
+        $('jump-touch').addEventListener('pointerdown', e => { e.stopPropagation(); initAudio(); jumpHeld = true; jumpBuffer = 0.14; });
+        $('jump-touch').addEventListener('pointerup', () => { jumpHeld = false; });
+      }
+
+      // ---- Simulation ----
+      function toggleMute() { muted = !muted; $('btnMute').textContent = muted ? '🔇' : '🔊'; }
+      function togglePause() {
+        if (state === 'play') { state = 'pause'; tryUnlock(); $('pause').classList.remove('hide'); }
+        else if (state === 'pause') { state = 'play'; $('pause').classList.add('hide'); tryLock(); }
+      }
+
+      function resetGame() {
+        player.x = 0; player.y = 0; player.z = 7.5; player.vx = 0; player.vz = 0; player.vy = 0; player.face = PI;
+        camYaw = 0; camPitch = 0.42;
+        possession = 'human';
+        morphBlend = 0;
+        ballState.active = false; pokeballMesh.visible = false;
+        playerStats.humanHp = playerStats.humanMaxHp;
+        playerStats.lives = playerStats.maxLives;
+        playerStats.creatureHp = { emberlyn: 110, dewfin: 120, mosskit: 125 };
+        playerStats.captured = 0;
+        playerStats.wins = 0;
+        spawnWildCreatures();
+        updateHUD();
+      }
+
+      function step(dt) {
+        simTime += dt;
+        move1Cd = Math.max(0, move1Cd - dt);
+        move2Cd = Math.max(0, move2Cd - dt);
+        dashCd = Math.max(0, dashCd - dt);
+        dashTimer = Math.max(0, dashTimer - dt);
+        hurtCd = Math.max(0, hurtCd - dt);
+
+        if (keys.ArrowLeft) camYaw += 1.9 * dt;
+        if (keys.ArrowRight) camYaw -= 1.9 * dt;
+
+        let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
+        let right = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+        const mag = Math.hypot(fwd, right);
+        if (mag > 1) { fwd /= mag; right /= mag; }
+
+        const s = Math.sin(camYaw), c = Math.cos(camYaw);
+        const speedMult = possession === 'creature' ? 8.3 : 7.0;
+        if (dashTimer <= 0) {
+          const tvx = (-s * fwd + c * right) * speedMult;
+          const tvz = (-c * fwd - s * right) * speedMult;
+          const acc = 1 - Math.exp(-(player.ground ? 14 : 6) * dt);
+          player.vx += (tvx - player.vx) * acc;
+          player.vz += (tvz - player.vz) * acc;
+        }
+
+        player.x += player.vx * dt;
+        player.z += player.vz * dt;
+
+        // Town boundary
+        const distCenter = Math.hypot(player.x, player.z);
+        if (distCenter > 43.2) {
+          const nx = player.x / distCenter, nz = player.z / distCenter;
+          player.x = nx * 43.2; player.z = nz * 43.2;
+        }
+
+        // Solid collisions
+        for (const ob of colliders) {
+          if (player.y >= ob.maxY) continue;
+          const dx = player.x - ob.x, dz = player.z - ob.z;
+          const minD = ob.r + PLAYER_RADIUS;
+          const d = Math.hypot(dx, dz);
+          if (d < minD) {
+            const nx = d > 0.001 ? dx / d : 1, nz = d > 0.001 ? dz / d : 0;
+            player.x = ob.x + nx * minD; player.z = ob.z + nz * minD;
+          }
+        }
+
+        // Jump, Double-Jump & Glide
+        coyote = player.ground ? 0.12 : coyote - dt;
+        jumpBuffer -= dt;
+        if (jumpBuffer > 0) {
+          if (coyote > 0) {
+            player.vy = 9.8; player.ground = false; coyote = 0; jumpBuffer = 0; sfx('jump');
+          } else if (airJumps > 0) {
+            player.vy = 8.6; airJumps--; jumpBuffer = 0; spawnBurst(player.x, player.y + 0.2, player.z, 0xffffff, 8); sfx('djump');
+          }
+        }
+        const grav = (player.vy < 0 && jumpHeld) ? GRAVITY * 0.56 : GRAVITY;
+        player.vy -= grav * dt;
+        player.y += player.vy * dt;
+        if (player.y <= 0) {
+          player.y = 0; player.vy = 0; player.ground = true; airJumps = 1;
+        }
+
+        const spd = Math.hypot(player.vx, player.vz);
+        if (spd > 0.45) {
+          const tf = Math.atan2(player.vx, player.vz);
+          const diff = ((tf - player.face + PI * 3) % (PI * 2)) - PI;
+          player.face += diff * Math.min(1, dt * 12);
+        }
+
+        // Poké-Center Healing Pad
+        if (Math.hypot(player.x - healPadPos.x, player.z - healPadPos.z) < healPadPos.r) {
+          const needsHeal = playerStats.humanHp < playerStats.humanMaxHp || playerStats.lives < playerStats.maxLives ||
+            Object.keys(CREATURES).some(k => playerStats.creatureHp[k] < CREATURES[k].maxHp);
+          if (needsHeal) {
+            playerStats.humanHp = playerStats.humanMaxHp;
+            playerStats.lives = playerStats.maxLives;
+            Object.keys(CREATURES).forEach(k => { playerStats.creatureHp[k] = CREATURES[k].maxHp; });
+            spawnBurst(healPadPos.x, 0.8, healPadPos.z, 0xf43f5e, 14);
+            sfx('heal');
+            showToast('Team & Hearts fully healed!');
+          }
+        }
+
+        // 3D Pokéball Arc & Bounce Logic
+        if (ballState.active) {
+          ballState.timer += dt;
+          ballState.vel.y -= 20 * dt;
+          ballState.pos.addScaledVector(ballState.vel, dt);
+          pokeballMesh.position.copy(ballState.pos);
+          pokeballMesh.rotation.x += dt * 14;
+          pokeballMesh.rotation.z += dt * 9;
+
+          if (ballState.pos.y <= 0.26) {
+            ballState.pos.y = 0.26;
+            ballState.vel.y = Math.abs(ballState.vel.y) * 0.48;
+            ballState.vel.x *= 0.55;
+            ballState.vel.z *= 0.55;
+            ballState.bounces++;
+            sfx('bounce');
+          }
+
+          if (ballState.bounces >= 2 || ballState.timer > 1.35) {
+            const bx = ballState.pos.x, bz = ballState.pos.z;
+            ballState.active = false;
+            pokeballMesh.visible = false;
+            if (ballState.mode === 'capture' && ballState.targetEnemy && ballState.targetEnemy.alive) {
+              const e = ballState.targetEnemy;
+              e.alive = false; e.mesh.visible = false;
+              playerStats.captured++;
+              playerStats.wins++;
+              spawnBurst(e.x, 0.8, e.z, 0xffd53d, 24);
+              sfx('catch');
+              showToast(`Caught Wild ${e.spec.name}!`);
+            } else {
+              player.x = bx; player.z = bz; player.y = 0;
+              possessCreature(rosterSlots[ballState.targetSlot] || CREATURES.emberlyn);
+            }
+          }
+        }
+
+        // Wild Creatures AI & Attacks
+        for (const e of wildEnemies) {
+          if (!e.alive) continue;
+          e.atkCd = Math.max(0, e.atkCd - dt);
+          const dx = player.x - e.x, dz = player.z - e.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 11.5) {
+            const nx = dx / Math.max(0.01, dist), nz = dz / Math.max(0.01, dist);
+            e.x += nx * 2.6 * dt; e.z += nz * 2.6 * dt;
+            e.mesh.rotation.y = Math.atan2(nx, nz);
+            if (e.atkCd <= 0 && dist < 9.5) {
+              e.atkCd = 1.75;
+              spawnAttackProjectile(e.x + nx * 0.6, 0.75, e.z + nz * 0.6, nx, nz, e.spec.accent, 14, e.spec.type, false);
+            }
+          } else {
+            e.x += e.vx * dt; e.z += e.vz * dt;
+            if (Math.abs(e.x - e.zone.x) > e.zone.w * 0.42) e.vx *= -1;
+            if (Math.abs(e.z - e.zone.z) > e.zone.d * 0.42) e.vz *= -1;
+            e.mesh.rotation.y = Math.atan2(e.vx, e.vz);
+          }
+          e.mesh.position.set(e.x, Math.abs(Math.sin(simTime * 5 + e.id)) * 0.16, e.z);
+        }
+
+        // Projectiles
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          p.life -= dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.z += p.vz * dt;
+          let hit = false;
+
+          if (p.fromPlayer) {
+            for (const e of wildEnemies) {
+              if (!e.alive) continue;
+              if (Math.hypot(p.mesh.position.x - e.x, p.mesh.position.z - e.z) < 1.15) {
+                const mult = (TYPE_CHART[p.ownerType] && TYPE_CHART[p.ownerType][e.spec.type]) || 1;
+                e.hp -= p.dmg * mult;
+                spawnBurst(e.x, 0.75, e.z, p.mesh.material.color.getHex(), 10);
+                if (e.hp <= 0) {
+                  e.alive = false; e.mesh.visible = false;
+                  playerStats.wins++;
+                  spawnBurst(e.x, 0.8, e.z, 0xffd53d, 22);
+                  showToast(`Defeated Wild ${e.spec.name}! (${mult > 1 ? 'Super Effective!' : 'Nice hit!'})`);
+                }
+                hit = true; break;
+              }
+            }
+          } else {
+            if (Math.hypot(p.mesh.position.x - player.x, p.mesh.position.z - player.z) < 0.95 && dashTimer <= 0 && hurtCd <= 0) {
+              hurtCd = 0.65;
+              const mult = possession === 'creature' ? ((TYPE_CHART[p.ownerType] && TYPE_CHART[p.ownerType][activeCreature.type]) || 1) : 1;
+              const dmg = p.dmg * mult;
+              if (possession === 'creature') {
+                const nextHp = (playerStats.creatureHp[activeCreature.id] ?? activeCreature.maxHp) - dmg;
+                playerStats.creatureHp[activeCreature.id] = Math.max(0, nextHp);
+                if (nextHp <= 0) {
+                  showToast(`${activeCreature.name} fainted! Recalling...`);
+                  recallToHuman();
+                }
+              } else {
+                playerStats.humanHp = Math.max(0, playerStats.humanHp - dmg);
+                if (playerStats.humanHp <= 0) {
+                  playerStats.lives = Math.max(0, playerStats.lives - 1);
+                  playerStats.humanHp = playerStats.humanMaxHp;
+                  if (playerStats.lives <= 0) { resetGame(); showToast('Out of hearts! Game reset'); }
+                }
+              }
+              sfx('hurt');
+              hit = true;
+            }
+          }
+
+          if (hit || p.life <= 0) { scene.remove(p.mesh); projectiles.splice(i, 1); }
+        }
+
+        // Character & Creature Morph Blend
+        const targetMorph = possession === 'creature' ? 1 : 0;
+        morphBlend += (targetMorph - morphBlend) * Math.min(1, dt * 11);
+        kid.visible = morphBlend < 0.65;
+        creatureRig.visible = morphBlend >= 0.35;
+        const sc = possession === 'creature' ? (0.55 + morphBlend * 0.45) : (1 - morphBlend * 0.45);
+        kid.scale.setScalar(Math.max(0.01, sc));
+        creatureRig.scale.setScalar(Math.max(0.01, morphBlend));
+
+        const swing = player.ground ? Math.sin(simTime * 13) * Math.min(1, spd / 4) * 0.78 : 0.62;
+        legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
+        arms[0].rotation.x = -swing; arms[1].rotation.x = swing;
+        creatureRig.position.y = Math.abs(Math.sin(simTime * 9)) * 0.14;
+        cTail.rotation.y = Math.sin(simTime * 8) * 0.35;
+
+        updateHUD();
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life -= dt;
+          if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); continue; }
+          pt.vy -= 10 * dt;
+          pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt;
+          pt.mesh.material.opacity = pt.life / pt.maxLife;
+        }
+      }
+
+      // ---- Minimap / Town Compass ----
+      const mmCtx = $('minimap').getContext('2d');
+      function drawMinimap() {
+        const w = 124, h = 124, scale = 1.25;
+        mmCtx.clearRect(0, 0, w, h);
+        mmCtx.fillStyle = '#dcfce7';
+        mmCtx.fillRect(0, 0, w, h);
+
+        // Tall grass zones
+        for (const z of grassZones) {
+          mmCtx.fillStyle = 'rgba(34,197,94,0.45)';
+          mmCtx.fillRect(w / 2 + (z.x - z.w / 2) * scale, h / 2 + (z.z - z.d / 2) * scale, z.w * scale, z.d * scale);
+        }
+        // Heal pad
+        mmCtx.fillStyle = '#f43f5e';
+        mmCtx.beginPath();
+        mmCtx.arc(w / 2 + healPadPos.x * scale, h / 2 + healPadPos.z * scale, 5, 0, PI * 2);
+        mmCtx.fill();
+
+        // Wild creatures
+        for (const e of wildEnemies) {
+          if (!e.alive) continue;
+          mmCtx.fillStyle = e.spec.color;
+          mmCtx.beginPath();
+          mmCtx.arc(w / 2 + e.x * scale, h / 2 + e.z * scale, 3, 0, PI * 2);
+          mmCtx.fill();
+        }
+        // Player
+        mmCtx.fillStyle = possession === 'creature' ? activeCreature.color : '#1d4ed8';
+        mmCtx.beginPath();
+        mmCtx.arc(w / 2 + player.x * scale, h / 2 + player.z * scale, 4.5, 0, PI * 2);
+        mmCtx.fill();
+      }
+
+      // ---- Render Loop ----
+      let last = performance.now();
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+        last = now;
+
+        for (const cl of clouds) {
+          cl.position.x += cl.userData.speed * dt;
+          if (cl.position.x > 110) cl.position.x = -110;
+        }
+        for (const n of npcs) {
+          n.sprite.position.y = 2.15 + Math.sin(simTime * 3 + n.x) * 0.12;
+        }
+
+        if (state === 'play') step(dt);
+        else if (state === 'menu') { simTime += dt; camYaw = Math.sin(simTime * 0.25) * 0.45; }
+
+        updateParticles(dt);
+        kid.position.set(player.x, player.y, player.z);
+        kid.rotation.y = player.face;
+        creatureRig.position.set(player.x, player.y, player.z);
+        creatureRig.rotation.y = player.face;
+        shadow.position.set(player.x, 0.03, player.z);
+
+        const target = new THREE.Vector3(player.x, player.y + 1.35, player.z);
+        const dist = possession === 'creature' ? 8.2 : 9.2;
+        const cp = Math.cos(camPitch);
+        camera.position.set(
+          target.x + Math.sin(camYaw) * cp * dist,
+          target.y + Math.sin(camPitch) * dist,
+          target.z + Math.cos(camYaw) * cp * dist
+        );
+        camera.lookAt(target);
+        drawMinimap();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ---- Button Wiring ----
+      $('go').addEventListener('click', () => { initAudio(); $('start').classList.add('hide'); resetGame(); state = 'play'; tryLock(); });
+      $('resume').addEventListener('click', () => togglePause());
+      $('btnMute').addEventListener('click', toggleMute);
+      $('btnPause').addEventListener('click', () => { if (state !== 'menu') togglePause(); });
+      $('btnRestart').addEventListener('click', () => { if (state !== 'menu') { resetGame(); showToast('Town restarted'); } });
+      $('btnThrow').addEventListener('click', () => throwPokeball(selectedSlot));
+      $('btnRecall').addEventListener('click', recallToHuman);
+      $('btnMove1').addEventListener('click', () => triggerMove(1));
+      $('btnMove2').addEventListener('click', () => triggerMove(2));
+      $('btnDash').addEventListener('click', triggerDash);
+
+      document.querySelectorAll('.roster-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const slot = Number(btn.dataset.slot);
+          if (slot === 0) recallToHuman();
+          else { selectedSlot = slot; activeCreature = rosterSlots[slot]; throwPokeball(slot); }
+        });
+      });
+
+      resetGame();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
